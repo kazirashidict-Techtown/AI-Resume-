@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master AI Resume Builder</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #8b5cf6;
+            --accent: #f43f5e;
+            --sidebar-bg: #0f172a;
+            --main-bg: #ffffff;
+        }
+
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: #f1f5f9; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+
+        /* Toolbar */
+        .toolbar {
+            background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px);
+            padding: 12px 20px; border-radius: 12px; margin-bottom: 20px;
+            display: flex; gap: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            position: sticky; top: 10px; z-index: 1000;
+        }
+
+        .btn {
+            padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer;
+            font-weight: 700; font-size: 12px; transition: 0.3s; color: white;
+        }
+        .btn-ai { background: linear-gradient(to right, var(--primary), var(--secondary)); }
+        .btn-print { background: #1e293b; }
+        .btn-add { background: #10b981; margin-top: 10px; width: 100%; }
+        .btn-delete { 
+            background: var(--accent); position: absolute; right: -10px; top: -10px; 
+            padding: 2px 8px; border-radius: 50%; display: none; 
+        }
+
+        /* Resume Body */
+        .resume-card {
+            width: 850px; min-height: 1100px; background: white;
+            display: grid; grid-template-columns: 300px 1fr;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1); border-radius: 15px; overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar { background: var(--sidebar-bg); color: white; padding: 40px 25px; }
+        .profile-frame {
+            width: 150px; height: 150px; border-radius: 20px; border: 3px solid var(--primary);
+            margin: 0 auto 30px; background: #1e293b url('https://via.placeholder.com/150?text=Upload') center/cover;
+            cursor: pointer;
+        }
+
+        .sidebar h3 { color: var(--primary); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 30px; border-bottom: 1px solid #334155; padding-bottom: 5px; }
+        
+        /* Main Area */
+        .main { padding: 40px; position: relative; }
+        .header-section { margin-bottom: 30px; border-bottom: 4px solid var(--primary); padding-bottom: 10px; }
+        h1 { margin: 0; font-size: 40px; color: var(--sidebar-bg); }
+        .job-title { font-size: 20px; color: var(--secondary); margin-top: 5px; }
+
+        .section { margin-bottom: 25px; position: relative; border: 1px dashed transparent; }
+        .section:hover { border-color: #e2e8f0; }
+        .section:hover .btn-delete { display: block; }
+        
+        .section-title { font-size: 18px; font-weight: 800; color: var(--sidebar-bg); margin-bottom: 10px; border-left: 4px solid var(--primary); padding-left: 12px; }
+
+        [contenteditable="true"] { outline: none; padding: 2px; }
+        [contenteditable="true"]:focus { background: #f8fafc; border-radius: 4px; }
+
+        @media print {
+            .toolbar, .btn-add, .btn-delete { display: none !important; }
+            body { padding: 0; }
+            .resume-card { box-shadow: none; border-radius: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body onload="loadData()">
+
+    <div class="toolbar">
+        <button class="btn btn-ai" onclick="runAI()">✨ AI Optimize</button>
+        <button class="btn btn-print" onclick="window.print()">📥 Print PDF</button>
+        <button class="btn" style="background: #ef4444;" onclick="resetAll()">Reset</button>
+        <div id="save-tag" style="font-size: 10px; color: #10b981; font-weight: bold;">SAVED</div>
+    </div>
+
+    <div class="resume-card">
+        <aside class="sidebar">
+            <input type="file" id="picIn" hidden accept="image/*">
+            <div class="profile-frame" id="picView" onclick="document.getElementById('picIn').click()"></div>
+
+            <div id="sidebar-content">
+                <div class="section">
+                    <h3>Contact</h3>
+                    <div contenteditable="true" style="font-size: 13px; color: #94a3b8; line-height: 1.8;">
+                        📍 Location<br>📞 Phone<br>📧 Email
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn btn-add" onclick="addSection('sidebar')">+ Add Sidebar Info</button>
+        </aside>
+
+        <main class="main">
+            <header class="header-section">
+                <h1 contenteditable="true" id="user-name">YOUR NAME</h1>
+                <div contenteditable="true" class="job-title" id="user-role">Professional Role</div>
+            </header>
+
+            <div id="main-content">
+                <div class="section">
+                    <button class="btn-delete" onclick="this.parentElement.remove(); saveData();">×</button>
+                    <div class="section-title" contenteditable="true">Professional Profile</div>
+                    <div contenteditable="true" id="ai-summary" style="color: #475569; line-height: 1.6;">
+                        Write your profile here or use AI.
+                    </div>
+                </div>
+
+                <div class="section">
+                    <button class="btn-delete" onclick="this.parentElement.remove(); saveData();">×</button>
+                    <div class="section-title" contenteditable="true">Work Experience</div>
+                    <div contenteditable="true" id="ai-exp" style="color: #475569; line-height: 1.6;">
+                        <strong>Lead Manager | Company</strong><br><em>2021 - Present</em>
+                        <ul><li>Key achievement description.</li></ul>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn btn-add" onclick="addSection('main')">+ Add New Section (Below Experience)</button>
+        </main>
+    </div>
+
+    <script>
+        // --- Add New Sections ---
+        function addSection(target) {
+            const container = target === 'sidebar' ? document.getElementById('sidebar-content') : document.getElementById('main-content');
+            const newSec = document.createElement('div');
+            newSec.className = 'section';
+            
+            if(target === 'sidebar') {
+                newSec.innerHTML = `<button class="btn-delete" onclick="this.parentElement.remove(); saveData();">×</button>
+                                    <h3 contenteditable="true">New Skill/Info</h3>
+                                    <div contenteditable="true" style="font-size: 13px; color: #94a3b8;">Click to edit this information.</div>`;
+            } else {
+                newSec.innerHTML = `<button class="btn-delete" onclick="this.parentElement.remove(); saveData();">×</button>
+                                    <div class="section-title" contenteditable="true">New Section Title</div>
+                                    <div contenteditable="true" style="color: #475569; line-height: 1.6;">Add your details here.</div>`;
+            }
+            container.appendChild(newSec);
+            saveData();
+        }
+
+        // --- Persistence & Image ---
+        function saveData() {
+            localStorage.setItem('resume_html', document.querySelector('.resume-card').innerHTML);
+            document.getElementById('save-tag').innerText = "SAVING...";
+            setTimeout(() => document.getElementById('save-tag').innerText = "SAVED", 500);
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('resume_html');
+            if(saved) document.querySelector('.resume-card').innerHTML = saved;
+            // Re-bind image input because innerHTML wipes events
+            document.getElementById('picIn').onchange = (e) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    document.getElementById('picView').style.backgroundImage = `url(${reader.result})`;
+                    saveData();
+                };
+                reader.readAsDataURL(e.target.files[0]);
+            };
+        }
+
+        document.addEventListener('input', saveData);
+
+        // --- AI Logic ---
+        function runAI() {
+            const role = document.getElementById('user-role').innerText;
+            document.getElementById('ai-summary').innerText = `Highly motivated ${role} with expertise in strategic execution and professional leadership. Focused on delivering high-impact results and process efficiency.`;
+            document.getElementById('ai-exp').innerHTML = `<strong>Senior ${role} | Global Corp</strong><br><em>2019 - Present</em><ul><li>Spearheaded a 20% increase in productivity across departments.</li><li>Optimized core workflows using advanced ${role} tools.</li></ul>`;
+            saveData();
+            alert("AI content optimized for: " + role);
+        }
+
+        function resetAll() { if(confirm("Clear everything?")) { localStorage.clear(); location.reload(); } }
+    </script>
+</body>
+</html>
